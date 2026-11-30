@@ -612,4 +612,15 @@ async function main() {
   await startApp();
 }
 main();
+
+// الموبايل: الهيدر الثابت فيه الاسم والبحث بس، والفلاتر بتتنقل لأول الصفحة وتطلع مع الـ scroll
+const phone = matchMedia("(max-width: 560px)");
+function placeFilters() {
+  const parts = [$(".filters"), $("#domChips")];
+  if (phone.matches) $("main").prepend(...parts);
+  else $(".search").after(...parts);
+}
+placeFilters();
+phone.addEventListener("change", placeFilters);
+
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});

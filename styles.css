@@ -145,10 +145,10 @@ main { max-width: 1180px; margin: 0 auto; padding: 16px 16px 120px; }
 .btn.danger { color: var(--danger); }
 .btn:disabled { opacity: .6; cursor: progress; }
 .fab { position: fixed; inset-inline-start: 20px; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 6; display: inline-flex; align-items: center; gap: 8px;
-  background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 99px; padding: 14px 22px 14px 24px; font-weight: 600; font-size: .95rem;
-  box-shadow: 0 12px 30px -8px color-mix(in srgb, var(--accent) 70%, transparent); cursor: pointer; transition: transform .15s; }
+  background: var(--accent); color: var(--accent-ink); border: 0; border-radius: 99px; padding: 10px 16px 10px 18px; font-weight: 600; font-size: .88rem;
+  box-shadow: 0 10px 24px -8px color-mix(in srgb, var(--accent) 70%, transparent); cursor: pointer; transition: transform .15s; }
 .fab:hover { transform: translateY(-2px); }
-.fab svg.i { width: 20px; height: 20px; stroke-width: 2.2; }
+.fab svg.i { width: 18px; height: 18px; stroke-width: 2.2; }
 
 /* ---------- dialogs ---------- */
 dialog { border: 1px solid var(--line); border-radius: 22px; padding: 0; width: min(580px, calc(100vw - 20px)); max-height: calc(100dvh - 20px);
@@ -206,8 +206,8 @@ dialog form { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 .chip.sug { padding: 3px 10px; font-size: .78rem; border-style: dashed; }
 .chip.sug.tagc { color: var(--muted); }
 .dup-hint { font-size: .78rem; color: var(--s-todo); font-weight: 500; }
-/* نفس المحاذاة لكل الكروت حتى لو الكلام إنجليزي */
-.card h3, .card .desc, .card .learned, .card .code:not(.mono) { text-align: right; }
+/* كل نص يتحاذى حسب لغته (dir="auto"): العربي يمين والإنجليزي شمال */
+.card h3, .card .desc, .card .learned, .card .code:not(.mono) { text-align: start; }
 .row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
 .status-pick { display: flex; gap: 6px; }
 .status-pick .chip { flex: 1; justify-content: center; }
@@ -251,15 +251,29 @@ details.more .inner { display: flex; flex-direction: column; gap: 12px; }
   .type-tile { font-size: .72rem; padding: 8px 2px; }
   .row2 { grid-template-columns: 1fr; }
   .dlg-foot .hint { display: none; }
-  /* الفلاتر: الأنواع سطر بيتسحب وآخره باهت عشان يبان إن فيه غيره، والباقي تحته */
-  .filters { flex-wrap: wrap; overflow: visible; row-gap: 8px; }
-  .filters .sep { display: none; }
-  #typeChips { flex: 1 1 100%; overflow-x: auto; scrollbar-width: none; padding-inline-end: 24px;
-    -webkit-mask-image: linear-gradient(to left, #000 82%, transparent); mask-image: linear-gradient(to left, #000 82%, transparent); }
-  #typeChips::-webkit-scrollbar { display: none; }
-  .dom-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-inline-end: 24px;
-    -webkit-mask-image: linear-gradient(to left, #000 82%, transparent); mask-image: linear-gradient(to left, #000 82%, transparent); }
+  /* الفلاتر: صف واحد بيتسحب (الأنواع ثم الحالة ثم الترتيب) وصف للمجالات، وآخر كل صف باهت */
+  .top-inner { gap: 8px; }
+  main > .filters, main > .dom-row { margin: 0 -12px 8px; padding-inline-start: 12px; }
+  .filters { flex-wrap: nowrap; overflow-x: auto; padding-inline-end: 24px;
+    -webkit-mask-image: linear-gradient(to left, #000 85%, transparent); mask-image: linear-gradient(to left, #000 85%, transparent); }
+  .filters .sep { display: block; height: 24px; }
+  .dom-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-inline-end: 24px; margin-top: 0;
+    -webkit-mask-image: linear-gradient(to left, #000 85%, transparent); mask-image: linear-gradient(to left, #000 85%, transparent); }
+  .dom-row::-webkit-scrollbar { display: none; }
   .dom-row .chip { flex: none; }
-  dialog { border-radius: 20px; }
+  /* أهداف لمس أكبر للصباع */
+  .chip, .chip.dom { min-height: 40px; padding-inline: 14px; }
+  .filters select { min-height: 40px; }
+  .act { min-height: 40px; padding-inline: 12px; }
+  /* زرار الإضافة: دايرة + بس */
+  .fab { width: 50px; height: 50px; padding: 0; justify-content: center; font-size: 0; gap: 0; inset-inline-start: 16px; }
+  .fab svg.i { width: 22px; height: 22px; }
+  main { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+  /* النماذج: bottom sheet بعرض الشاشة، والزراير ثابتة تحت */
+  dialog { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 22px 22px 0 0; border-bottom: 0; max-height: 92dvh; }
+  dialog[open] { animation: sheet .22s ease-out; }
+  .dlg-foot { padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .dlg-foot .btn { min-height: 44px; }
 }
+@keyframes sheet { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
