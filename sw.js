@@ -1,5 +1,5 @@
 // Service worker بسيط: بيحفظ ملفات التطبيق، network-first عشان التحديثات توصل.
-const CACHE = "library-shell-v11";
+const CACHE = "library-shell-v12";
 const SHELL = ["./", "./index.html", "./styles.css", "./app.js", "./embed.js", "./search-util.js",
   "./store-local.js", "./store-supabase.js", "./icon.svg", "./manifest.webmanifest"];
 

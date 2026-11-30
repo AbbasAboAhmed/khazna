@@ -31,6 +31,8 @@ const ICONS = {
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
   tag: '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r=".5"/>',
   zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+  sort: '<path d="M3 6h13M3 12h9M3 18h5M18 9V20M15 17l3 3 3-3"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
   library: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M9 7h7M9 11h5"/>',
 };
 function icon(name, cls = "") {
@@ -64,6 +66,23 @@ function addDomainPrompt(after) {
   saveDomains([...domainList, n]).then(() => after?.(n));
 }
 let sortBy = localStorage.getItem("sort") || "new";
+const SORTS = { new: "الأحدث", old: "الأقدم", fav: "المفضّل", todo: "اللي لسه", az: "أبجدي" };
+// قايمة ترتيب صغيرة جنب البحث بدل الـ select (عشان تبقى عربي من اليمين على الموبايل)
+function wireSort() {
+  const btn = $("#sortBtn"), menu = $("#sortMenu");
+  const close = () => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); };
+  const draw = () => {
+    $("#sortLabel").textContent = SORTS[sortBy];
+    menu.replaceChildren(...Object.entries(SORTS).map(([k, t]) => el("button", {
+      type: "button", role: "menuitemradio", "aria-checked": String(k === sortBy), class: "sort-opt",
+      onclick: () => { sortBy = k; localStorage.setItem("sort", k); draw(); close(); refresh(); },
+    }, el("span", {}, t), k === sortBy ? icon("check") : null)));
+  };
+  btn.onclick = (e) => { e.stopPropagation(); const open = menu.hidden; menu.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
+  document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target)) close(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+  draw();
+}
 const STATUS_RANK = { fav: { favorite: 0, todo: 1, done: 2 }, todo: { todo: 0, favorite: 1, done: 2 } };
 function sortItems(list) {
   const byDate = (a, b) => (b.created_at || "").localeCompare(a.created_at || "");
@@ -592,8 +611,7 @@ async function main() {
     $("#itemForm").elements[k].addEventListener("input", () => { clearTimeout(sugT); sugT = setTimeout(suggest, 700); });
   $("#quickBtn").onclick = () => { quick = true; $("#itemForm").requestSubmit(); };
   document.addEventListener("paste", onPagePaste);
-  const ss = $("#sortSel"); ss.value = sortBy;
-  ss.onchange = () => { sortBy = ss.value; localStorage.setItem("sort", sortBy); refresh(); };
+  wireSort();
   $("#itemForm").addEventListener("submit", saveForm);
   let timer; $("#q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(refresh, 300); });
   wireDomains();
@@ -618,7 +636,7 @@ const phone = matchMedia("(max-width: 560px)");
 function placeFilters() {
   const parts = [$(".filters"), $("#domChips")];
   if (phone.matches) $("main").prepend(...parts);
-  else $(".search").after(...parts);
+  else $(".search-row").after(...parts);
 }
 placeFilters();
 phone.addEventListener("change", placeFilters);

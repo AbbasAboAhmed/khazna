@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=11">
+  <link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
   <!-- شاشة الدخول (Supabase mode) -->
@@ -44,23 +44,21 @@
             <button id="settingsBtn" class="icon-btn" type="button" aria-label="الإعدادات" title="الإعدادات" data-icon="settings"></button>
           </div>
         </div>
-        <div class="search">
-          <span data-icon="search"></span>
-          <input id="q" type="search" dir="auto" placeholder="دوّر في كل حاجة... بالكلمة أو بالمعنى" autocomplete="off">
-          <span class="kbd" title="اضغط / للبحث">/</span>
+        <div class="search-row">
+          <div class="search">
+            <span data-icon="search"></span>
+            <input id="q" type="search" dir="auto" placeholder="دوّر بالكلمة أو بالمعنى" autocomplete="off">
+            <span class="kbd" title="اضغط / للبحث">/</span>
+          </div>
+          <div class="sort-wrap">
+            <button id="sortBtn" class="sort-btn" type="button" aria-haspopup="menu" aria-expanded="false" title="الترتيب"><span data-icon="sort"></span><span id="sortLabel"></span></button>
+            <div id="sortMenu" class="sort-menu" role="menu" hidden></div>
+          </div>
         </div>
         <div class="filters">
           <div id="typeChips" class="chips" aria-label="النوع"></div>
           <span class="sep"></span>
           <div id="statusChips" class="chips" aria-label="الحالة"></div>
-          <span class="sep"></span>
-          <select id="sortSel" aria-label="الترتيب">
-            <option value="new">الأحدث الأول</option>
-            <option value="old">الأقدم الأول</option>
-            <option value="fav">المفضّل الأول</option>
-            <option value="todo">اللي لسه الأول</option>
-            <option value="az">أبجدي</option>
-          </select>
         </div>
         <div id="domChips" class="dom-row" aria-label="المجال"></div>
         <p id="note" class="note" hidden></p>
@@ -164,6 +162,6 @@
   </dialog>
 
   <div id="toast" class="toast" hidden></div>
-  <script type="module" src="app.js?v=11"></script>
+  <script type="module" src="app.js?v=12"></script>
 </body>
 </html>

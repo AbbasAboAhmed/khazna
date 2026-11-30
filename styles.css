@@ -63,9 +63,10 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
 
 .search { position: relative; }
 .search svg.i { position: absolute; inset-inline-start: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
-#q { width: 100%; padding: 12px; padding-inline: 44px 52px; border-radius: 14px; border: 1px solid var(--line); background: var(--card);
+#q { width: 100%; padding: 12px; padding-right: 44px; padding-left: 52px; /* physical: dir="auto" بيقلب الـ inline لما الخانة فاضية */ border-radius: 14px; border: 1px solid var(--line); background: var(--card);
   font-size: 1rem; box-shadow: var(--shadow-sm); transition: border-color .15s, box-shadow .15s; }
 #q::placeholder { color: var(--muted); }
+#q:placeholder-shown { direction: rtl; }
 #q:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
 .kbd { position: absolute; inset-inline-end: 12px; top: 50%; transform: translateY(-50%); font-size: .72rem; color: var(--muted);
   border: 1px solid var(--line); border-radius: 6px; padding: 0 7px; background: var(--card-2); font-family: ui-monospace, Consolas, monospace; }
@@ -81,7 +82,21 @@ svg.i { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none;
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 .chip[aria-pressed="true"] svg.i { color: inherit; }
 .chip .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sc); }
-.filters select { flex: none; padding: 5px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); font-size: .83rem; cursor: pointer; }
+/* الترتيب: زرار جنب البحث وقايمة صغيرة من اليمين */
+.search-row { display: flex; gap: 8px; align-items: stretch; }
+.search-row .search { flex: 1; min-width: 0; }
+.sort-wrap { position: relative; flex: none; }
+.sort-btn { height: 100%; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border-radius: 14px; border: 1px solid var(--line);
+  background: var(--card); color: var(--ink); font-size: .85rem; cursor: pointer; box-shadow: var(--shadow-sm); white-space: nowrap; }
+.sort-btn svg.i { width: 17px; height: 17px; color: var(--muted); }
+.sort-btn[aria-expanded="true"] { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.sort-menu { position: absolute; inset-inline-end: 0; top: calc(100% + 6px); z-index: 8; min-width: 160px; padding: 5px; direction: rtl;
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow-lg); }
+.sort-opt { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border: 0; border-radius: 9px;
+  background: none; color: var(--ink); font-size: .88rem; text-align: right; cursor: pointer; }
+.sort-opt:hover { background: var(--card-2); }
+.sort-opt[aria-checked="true"] { color: var(--accent); font-weight: 600; }
+.sort-opt svg.i { width: 16px; height: 16px; }
 .note { margin: 0; font-size: .8rem; color: var(--muted); }
 
 /* ---------- list ---------- */
@@ -246,25 +261,28 @@ details.more .inner { display: flex; flex-direction: column; gap: 12px; }
   main { padding: 12px 12px 110px; }
   .grid { columns: 1; }
   .kbd { display: none; }
-  #q { padding-inline-end: 14px; }
+  #q { padding-left: 12px; font-size: .92rem; }
   .type-pick { gap: 6px; }
   .type-tile { font-size: .72rem; padding: 8px 2px; }
   .row2 { grid-template-columns: 1fr; }
   .dlg-foot .hint { display: none; }
-  /* الفلاتر: صف واحد بيتسحب (الأنواع ثم الحالة ثم الترتيب) وصف للمجالات، وآخر كل صف باهت */
+  /* الفلاتر: صف للأنواع والحالة وصف للمجالات، بيتسحبوا وآخرهم باهت */
   .top-inner { gap: 8px; }
-  main > .filters, main > .dom-row { margin: 0 -12px 8px; padding-inline-start: 12px; }
-  .filters { flex-wrap: nowrap; overflow-x: auto; padding-inline-end: 24px;
+  main > .filters, main > .dom-row { margin: 0 -12px 4px; padding-inline-start: 12px; padding-block: 3px; }
+  .filters { flex-wrap: nowrap; overflow-x: auto; padding-inline-end: 24px; gap: 6px;
     -webkit-mask-image: linear-gradient(to left, #000 85%, transparent); mask-image: linear-gradient(to left, #000 85%, transparent); }
   .filters .sep { display: block; height: 24px; }
   .dom-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-inline-end: 24px; margin-top: 0;
     -webkit-mask-image: linear-gradient(to left, #000 85%, transparent); mask-image: linear-gradient(to left, #000 85%, transparent); }
   .dom-row::-webkit-scrollbar { display: none; }
   .dom-row .chip { flex: none; }
-  /* أهداف لمس أكبر للصباع */
-  .chip, .chip.dom { min-height: 40px; padding-inline: 14px; }
-  .filters select { min-height: 40px; }
-  .act { min-height: 40px; padding-inline: 12px; }
+  /* الفلاتر أصغر وأهدى، والـ focus جوّه الزرار عشان مايتقصّش */
+  .chips { gap: 5px; }
+  .chip, .chip.dom { min-height: 32px; padding: 4px 10px; font-size: .76rem; gap: 5px; }
+  .chip svg.i { width: 13px; height: 13px; }
+  .chip:focus-visible { outline-offset: -2px; }
+  .sort-btn { padding: 0 11px; font-size: .8rem; }
+  .act { min-height: 38px; padding-inline: 10px; }
   /* زرار الإضافة: دايرة + بس */
   .fab { width: 50px; height: 50px; padding: 0; justify-content: center; font-size: 0; gap: 0; inset-inline-start: 16px; }
   .fab svg.i { width: 22px; height: 22px; }
