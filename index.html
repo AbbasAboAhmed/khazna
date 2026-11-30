@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>خزنة</title>
+  <meta name="theme-color" content="#F3F6FA">
+  <script>
+    // الثيم قبل ما الصفحة ترسم عشان مايحصلش وميض
+    (function () {
+      var t = localStorage.getItem("theme");
+      if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+      document.documentElement.dataset.theme = t;
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=9">
+</head>
+<body>
+  <!-- شاشة الدخول (Supabase mode) -->
+  <section id="login" hidden>
+    <button class="icon-btn theme-btn login-theme" type="button" aria-label="تبديل لايت / دارك" data-theme-toggle></button>
+    <form id="loginForm" class="login-card">
+      <h1 class="brand"><img src="icon.svg" alt="">خزنة</h1>
+      <p class="sub">كل اللي عجبك واللي بتستخدمه، في مكان واحد</p>
+      <label class="field">الإيميل <input type="email" name="email" dir="ltr" required autocomplete="username"></label>
+      <label class="field">الباسورد <input type="password" name="password" dir="ltr" required autocomplete="current-password"></label>
+      <p id="loginErr" class="err" hidden></p>
+      <button class="btn primary" type="submit">دخول</button>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <header class="top">
+      <div class="top-inner">
+        <div class="bar">
+          <h1 class="brand"><img src="icon.svg" alt="">خزنة <span id="modeBadge" class="mode" hidden></span></h1>
+          <div class="bar-actions">
+            <button class="icon-btn theme-btn" type="button" aria-label="تبديل لايت / دارك" title="لايت / دارك" data-theme-toggle></button>
+            <button id="settingsBtn" class="icon-btn" type="button" aria-label="الإعدادات" title="الإعدادات" data-icon="settings"></button>
+          </div>
+        </div>
+        <div class="search">
+          <span data-icon="search"></span>
+          <input id="q" type="search" dir="auto" placeholder="دوّر في كل حاجة... بالكلمة أو بالمعنى" autocomplete="off">
+          <span class="kbd" title="اضغط / للبحث">/</span>
+        </div>
+        <div class="filters">
+          <div id="typeChips" class="chips" aria-label="النوع"></div>
+          <span class="sep"></span>
+          <div id="statusChips" class="chips" aria-label="الحالة"></div>
+          <span class="sep"></span>
+          <select id="sortSel" aria-label="الترتيب">
+            <option value="new">الأحدث الأول</option>
+            <option value="old">الأقدم الأول</option>
+            <option value="fav">المفضّل الأول</option>
+            <option value="todo">اللي لسه الأول</option>
+            <option value="az">أبجدي</option>
+          </select>
+        </div>
+        <div id="domChips" class="dom-row" aria-label="المجال"></div>
+        <p id="note" class="note" hidden></p>
+      </div>
+    </header>
+
+    <main>
+      <p id="count" class="count"></p>
+      <div id="grid" class="grid"></div>
+      <div id="empty" class="empty" hidden>
+        <div class="empty-ic" data-icon="library"></div>
+        <h2>مكتبتك لسه فاضية</h2>
+        <p>ضيف أول ريل أو برومبت أو كود عجبك، وبعدين دوّر عليه بالكلمة أو بالمعنى.</p>
+        <button class="btn primary" type="button" id="emptyAdd"><span data-icon="plus"></span>أضف أول حاجة</button>
+      </div>
+    </main>
+
+    <button id="fab" class="fab" type="button" title="إضافة (N)"><span data-icon="plus"></span>إضافة</button>
+  </div>
+
+  <!-- نموذج الإضافة / التعديل -->
+  <dialog id="formDlg">
+    <form id="itemForm" method="dialog" novalidate>
+      <div class="dlg-head">
+        <h2 id="formTitle">إضافة</h2>
+        <button class="icon-btn" type="button" id="closeForm" aria-label="قفل" data-icon="x"></button>
+      </div>
+      <div class="dlg-body">
+        <div id="typePick" class="type-pick" role="group" aria-label="النوع"></div>
+        <button type="button" id="clearAuto" class="clear-auto" hidden>✕ امسح كل اللي اتملى تلقائي</button>
+
+        <label class="field" data-for="link tool"><span>الرابط <span class="req">*</span></span>
+          <span class="with-btn">
+            <input name="url" type="url" dir="ltr" placeholder="https://" inputmode="url">
+            <button type="button" class="mini-btn" id="pasteBtn"><span data-icon="clipboard"></span>لصق</button>
+          </span>
+          <span id="platHint" class="plat-hint" hidden></span>
+          <span id="dupHint" class="dup-hint" hidden></span>
+        </label>
+        <label class="field" data-for="prompt snippet idea"><span><span id="contentLabel">المحتوى</span> <span class="req">*</span></span>
+          <textarea name="content" rows="6" dir="auto"></textarea></label>
+        <label class="field"><span>العنوان <span class="req">*</span></span> <input name="title" dir="auto" placeholder="اسم يفكّرك بيه"></label>
+        <label class="field">وصف بسيط <textarea name="description" rows="2" dir="auto" placeholder="بيتكلم عن إيه؟"></textarea></label>
+        <div class="field"><span>المجال <small class="soft">(واحد أو أكتر)</small></span><div id="domPick" class="dom-pick"></div></div>
+        <div id="suggest" class="sug-row" hidden></div>
+        <div class="row2">
+          <label class="field" data-for="snippet">اللغة <input name="language" dir="ltr" placeholder="sql, python..."></label>
+          <label class="field" data-for="idea">المصدر <input name="source" dir="auto"></label>
+        </div>
+
+        <details class="more" id="moreBox">
+          <summary>تفاصيل أكتر (تاجات، الحالة، اتعلمت منه إيه)</summary>
+          <div class="inner">
+            <label class="field">تاجات <input name="tags" dir="auto" placeholder="افصل بينهم بفاصلة: sql, تعلّم"></label>
+            <div class="field">الحالة <div id="statusPick" class="status-pick"></div></div>
+            <label class="field">اتعلمت منه إيه <textarea name="learned" rows="2" dir="auto"></textarea></label>
+          </div>
+        </details>
+        <p id="formErr" class="err" hidden></p>
+      </div>
+      <div class="dlg-foot">
+        <button class="btn primary" type="submit" id="saveBtn">حفظ</button>
+        <button class="btn" type="button" id="quickBtn" title="يحفظ باللي موجود، والعنوان لو فاضي ياخد اسم الموقع"><span data-icon="zap"></span>حفظ سريع</button>
+        <button class="btn" type="button" id="cancelBtn">إلغاء</button>
+        <span class="hint">Ctrl + Enter للحفظ</span>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- الإعدادات -->
+  <dialog id="setDlg">
+    <div class="dlg-head">
+      <h2>الإعدادات</h2>
+      <button class="icon-btn" type="button" id="closeSet" aria-label="قفل" data-icon="x"></button>
+    </div>
+    <div class="set-body">
+      <button class="set-row" type="button" id="exportBtn"><span class="type-ic" data-icon="download"></span><span>تصدير نسخة احتياطية<small>ملف JSON فيه كل حاجة</small></span></button>
+      <button class="set-row" type="button" id="importBtn"><span class="type-ic" data-icon="upload"></span><span>استيراد من JSON<small>بيضيف الجديد بس، مش بيمسح حاجة</small></span></button>
+      <input id="importFile" type="file" accept="application/json" hidden>
+      <button class="set-row" type="button" id="domainsBtn"><span class="type-ic" data-icon="tag"></span><span>مجالاتك<small>ضيف، غيّر اسم، أو امسح مجال</small></span></button>
+      <button class="set-row" type="button" id="reindexBtn"><span class="type-ic" data-icon="sparkles"></span><span>إعادة فهرسة البحث بالمعنى<small>للعناصر اللي اتحفظت قبل ما الموديل يحمّل</small></span></button>
+      <button class="set-row danger" type="button" id="signoutBtn" hidden><span class="type-ic" data-icon="logout"></span><span>تسجيل خروج</span></button>
+      <p id="setMsg" class="note"></p>
+    </div>
+  </dialog>
+
+  <!-- إدارة المجالات -->
+  <dialog id="domDlg">
+    <div class="dlg-head">
+      <h2>مجالاتك</h2>
+      <button class="icon-btn" type="button" id="closeDom" aria-label="قفل" data-icon="x"></button>
+    </div>
+    <div class="set-body">
+      <div id="domList" class="dom-list"></div>
+      <form id="domAdd" class="with-btn">
+        <input name="name" dir="auto" placeholder="مجال جديد، مثلًا: Python" autocomplete="off">
+        <button class="mini-btn" type="submit"><span data-icon="plus"></span>إضافة</button>
+      </form>
+      <p class="note">تغيير الاسم بيغيّره في كل الحاجات اللي تحته. والمسح بيشيل المجال بس، الحاجات نفسها بتفضل.</p>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+  <script type="module" src="app.js?v=9"></script>
+</body>
+</html>
