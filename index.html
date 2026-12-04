@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body>
   <!-- شاشة الدخول (Supabase mode) -->
@@ -30,8 +30,20 @@
       <label class="field">الإيميل <input type="email" name="email" dir="ltr" required autocomplete="username"></label>
       <label class="field">الباسورد <input type="password" name="password" dir="ltr" required autocomplete="current-password"></label>
       <p id="loginErr" class="err" hidden></p>
-      <button class="btn primary" type="submit">دخول</button>
+      <p id="loginOk" class="ok-msg" hidden></p>
+      <button class="btn primary" type="submit" id="loginSubmit">دخول</button>
+      <button class="link-btn" type="button" id="loginSwitch">معندكش حساب؟ اعمل حساب جديد</button>
     </form>
+  </section>
+
+  <!-- حساب لسه مستني الموافقة -->
+  <section id="pending" hidden>
+    <div class="login-card">
+      <h1 class="brand"><img src="icon.svg" alt="">خزنة</h1>
+      <p id="pendingMsg" class="sub">طلبك وصل، ومستني موافقة صاحب خزنة. أول ما يوافق هتقدر تدخل وتبدأ.</p>
+      <button class="btn primary" type="button" id="pendingRetry">جرّب تاني</button>
+      <button class="link-btn" type="button" id="pendingOut">تسجيل خروج</button>
+    </div>
   </section>
 
   <div id="app" hidden>
@@ -146,6 +158,7 @@
       <button class="set-row" type="button" id="importBtn"><span class="type-ic" data-icon="upload"></span><span>استيراد من JSON<small>بيضيف الجديد بس، مش بيمسح حاجة</small></span></button>
       <input id="importFile" type="file" accept="application/json" hidden>
       <button class="set-row" type="button" id="domainsBtn"><span class="type-ic" data-icon="tag"></span><span>مجالاتك<small>ضيف، غيّر اسم، أو امسح مجال</small></span></button>
+      <button class="set-row" type="button" id="membersBtn" hidden><span class="type-ic" data-icon="users"></span><span>طلبات الانضمام <b id="membersCount" class="count-badge" hidden></b><small>وافق أو ارفض اللي سجّلوا</small></span></button>
       <button class="set-row" type="button" id="reindexBtn"><span class="type-ic" data-icon="sparkles"></span><span>إعادة فهرسة البحث بالمعنى<small>للعناصر اللي اتحفظت قبل ما الموديل يحمّل</small></span></button>
       <button class="set-row danger" type="button" id="signoutBtn" hidden><span class="type-ic" data-icon="logout"></span><span>تسجيل خروج</span></button>
       <p id="setMsg" class="note"></p>
@@ -168,10 +181,22 @@
     </div>
   </dialog>
 
+  <!-- طلبات الانضمام (للـ admin) -->
+  <dialog id="memDlg">
+    <div class="dlg-head">
+      <h2>طلبات الانضمام</h2>
+      <button class="icon-btn" type="button" id="closeMem" aria-label="قفل" data-icon="x"></button>
+    </div>
+    <div class="set-body">
+      <div id="memList" class="dom-list"></div>
+      <p class="note">كل عضو بيبقى ليه خزنة لوحده: محدش بيشوف حاجة حد تاني.</p>
+    </div>
+  </dialog>
+
   <!-- عرض الصورة كبيرة -->
   <dialog id="imgDlg" class="img-dlg"><img alt=""><button class="icon-btn" type="button" id="closeImg" aria-label="قفل" data-icon="x"></button></dialog>
 
   <div id="toast" class="toast" hidden></div>
-  <script type="module" src="app.js?v=14"></script>
+  <script type="module" src="app.js?v=15"></script>
 </body>
 </html>

@@ -15,7 +15,16 @@ export function createSupabaseStore(url, key) {
       async session() { return (await sb.auth.getSession()).data.session; },
       async signIn(email, password) { must(await sb.auth.signInWithPassword({ email, password })); },
       async signOut() { await sb.auth.signOut(); },
+      // بيرجّع true لو دخل على طول، false لو محتاج يأكّد الإيميل الأول
+      async signUp(email, password) {
+        const d = must(await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } }));
+        return !!d.session;
+      },
     },
+    // الموافقة على الأعضاء (migrations/004): الحالة والقرار في الداتابيز
+    async membership() { const rows = must(await sb.rpc("my_membership")); return rows[0] || { status: "pending", is_admin: false }; },
+    async listMembers() { return must(await sb.rpc("list_members")); },
+    async setMemberStatus(id, status) { must(await sb.rpc("set_member_status", { target: id, new_status: status })); },
     // قايمة المجالات محفوظة في بيانات الحساب نفسه، فبتبان هي هي على كل الأجهزة
     async getDomains() { const u = (await sb.auth.getUser()).data.user; return u?.user_metadata?.domains || null; },
     async setDomains(list) { must(await sb.auth.updateUser({ data: { domains: list } })); },

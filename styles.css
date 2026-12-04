@@ -268,7 +268,19 @@ details.more .inner { display: flex; flex-direction: column; gap: 12px; }
 .set-row.danger .type-ic { --tc: var(--danger); }
 
 /* ---------- login ---------- */
-#login { min-height: 100dvh; display: grid; place-items: center; padding: 16px; }
+#login, #pending { min-height: 100dvh; display: grid; place-items: center; padding: 16px; }
+#login[hidden], #pending[hidden] { display: none; }
+.link-btn { border: 0; background: none; color: var(--accent); font-size: .85rem; cursor: pointer; padding: 4px; }
+.ok-msg { margin: 0; font-size: .85rem; color: var(--ink); background: var(--accent-soft); border-radius: 10px; padding: 8px 10px; }
+.count-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-inline-start: 6px; border-radius: 99px;
+  background: var(--accent); color: var(--accent-ink); font-size: .72rem; }
+#settingsBtn { position: relative; }
+#settingsBtn.has-filter::after { content: ""; position: absolute; top: 6px; inset-inline-end: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.mem-item { flex-wrap: wrap; }
+.mem-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.mem-who b { font-weight: 500; overflow-wrap: anywhere; text-align: right; }
+.mem-who small { color: var(--muted); font-size: .75rem; }
+.mini-btn.danger { color: var(--danger); }
 .login-card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 28px; width: min(400px, 100%); display: flex; flex-direction: column;
   gap: 14px; box-shadow: var(--shadow-lg); }
 .login-card .brand { justify-content: center; font-size: 1.35rem; }

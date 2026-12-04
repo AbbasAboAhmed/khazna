@@ -45,6 +45,7 @@ export function createLocalStore({ demo = false } = {}) {
 
   return {
     mode: demo ? "demo" : "local",
+    async membership() { return { status: "approved", is_admin: false }; },
     async getDomains() { try { return JSON.parse(localStorage.getItem(KEY + ".domains")); } catch { return null; } },
     async setDomains(list) { localStorage.setItem(KEY + ".domains", JSON.stringify(list)); },
     async list() { return all().sort((x, y) => y.created_at.localeCompare(x.created_at)); },

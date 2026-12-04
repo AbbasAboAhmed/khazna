@@ -33,6 +33,7 @@ const ICONS = {
   zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
   sort: '<path d="M3 6h13M3 12h9M3 18h5M18 9V20M15 17l3 3 3-3"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
   camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
   scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8h10M7 12h10M7 16h6"/>',
   library: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M9 7h7M9 11h5"/>',
@@ -607,6 +608,8 @@ function wireSettings() {
   const msg = (m) => ($("#setMsg").textContent = m);
   $("#settingsBtn").onclick = () => { msg(""); $("#setDlg").showModal(); };
   $("#closeSet").onclick = () => $("#setDlg").close();
+  $("#membersBtn").onclick = () => { $("#setDlg").close(); loadMembers(); $("#memDlg").showModal(); };
+  $("#closeMem").onclick = () => $("#memDlg").close();
   $("#exportBtn").onclick = async () => { download(`library-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(await store.list(), null, 2)); msg("اتصدّر ✓"); };
   $("#importBtn").onclick = () => $("#importFile").click();
   $("#importFile").onchange = async (e) => {
@@ -694,16 +697,70 @@ async function main() {
   wireSettings(); wireKeys();
   if (params.get("q")) $("#q").value = params.get("q");
 
-  if (store.mode === "supabase" && !(await store.auth.session())) {
-    $("#login").hidden = false;
-    $("#loginForm").onsubmit = async (e) => {
-      e.preventDefault(); const f = e.target.elements, err = $("#loginErr");
-      try { await store.auth.signIn(f.email.value, f.password.value); err.hidden = true; await startApp(); }
-      catch (ex) { err.textContent = "الدخول فشل: " + ex.message; err.hidden = false; }
-    };
+  if (store.mode === "supabase" && !(await store.auth.session())) { showLogin(); return; }
+  await gate();
+}
+
+// ---------- الدخول، التسجيل، والموافقة ----------
+let signingUp = false;
+function showLogin() {
+  $("#login").hidden = false;
+  const setMode = (up) => {
+    signingUp = up;
+    $("#loginSubmit").textContent = up ? "اعمل الحساب" : "دخول";
+    $("#loginSwitch").textContent = up ? "عندك حساب؟ ادخل" : "معندكش حساب؟ اعمل حساب جديد";
+    $("#loginForm").elements.password.autocomplete = up ? "new-password" : "current-password";
+    $("#loginErr").hidden = true; $("#loginOk").hidden = true;
+  };
+  $("#loginSwitch").onclick = () => setMode(!signingUp);
+  $("#loginForm").onsubmit = async (e) => {
+    e.preventDefault(); const f = e.target.elements, err = $("#loginErr"), ok = $("#loginOk");
+    err.hidden = true; ok.hidden = true;
+    try {
+      if (!signingUp) { await store.auth.signIn(f.email.value, f.password.value); return gate(); }
+      if (f.password.value.length < 8) throw new Error("الباسورد لازم 8 حروف على الأقل");
+      const inNow = await store.auth.signUp(f.email.value, f.password.value);
+      if (inNow) return gate();
+      ok.textContent = "اتعمل ✓ ابعتنالك إيميل تأكيد. افتحه ودوس على اللينك، وبعدين ارجع ادخل من هنا.";
+      ok.hidden = false; setMode(false); ok.hidden = false;
+    } catch (ex) { err.textContent = (signingUp ? "التسجيل فشل: " : "الدخول فشل: ") + ex.message; err.hidden = false; }
+  };
+}
+// بعد الدخول: لو الحساب متوافق عليه يفتح خزنة، غير كده شاشة الانتظار
+let me = { status: "approved", is_admin: false };
+async function gate() {
+  // لو الـ function مش موجودة (الداتابيز قبل 004) نفتح عادي، والحماية الحقيقية في الـ RLS
+  try { me = await store.membership(); } catch { me = { status: "approved", is_admin: false }; }
+  $("#login").hidden = true;
+  if (me.status !== "approved") {
+    $("#pending").hidden = false; $("#app").hidden = true;
+    $("#pendingMsg").textContent = me.status === "rejected" ? "للأسف طلب الانضمام اترفض." : "طلبك وصل، ومستني موافقة صاحب خزنة. أول ما يوافق هتقدر تدخل وتبدأ.";
+    $("#pendingRetry").onclick = () => gate();
+    $("#pendingOut").onclick = async () => { await store.auth.signOut(); location.reload(); };
     return;
   }
+  $("#pending").hidden = true;
   await startApp();
+  if (me.is_admin) loadMembers();
+}
+async function loadMembers() {
+  let list = []; try { list = await store.listMembers(); } catch { return; }
+  const waiting = list.filter((m) => m.status === "pending").length;
+  $("#membersBtn").hidden = false;
+  $("#membersCount").hidden = !waiting; $("#membersCount").textContent = waiting;
+  $("#settingsBtn").classList.toggle("has-filter", waiting > 0);
+  const S = { pending: "مستني", approved: "متوافق عليه", rejected: "مرفوض" };
+  $("#memList").replaceChildren(...(list.filter((m) => !m.is_admin).length ? list.filter((m) => !m.is_admin).map((m) =>
+    el("div", { class: "dom-item mem-item" },
+      el("span", { class: "mem-who" }, el("b", { dir: "ltr" }, m.email), el("small", {}, `${S[m.status]} · ${new Date(m.requested_at).toLocaleDateString("ar-EG")}`)),
+      m.status !== "approved" ? el("button", { class: "mini-btn", type: "button", onclick: () => decide(m, "approved") }, "موافقة") : null,
+      m.status !== "rejected" ? el("button", { class: "mini-btn danger", type: "button", onclick: () => decide(m, "rejected") }, m.status === "approved" ? "إيقاف" : "رفض") : null))
+    : [el("p", { class: "note" }, "مفيش طلبات لسه.")]));
+}
+async function decide(m, status) {
+  if (status === "rejected" && !confirm(`${m.status === "approved" ? "توقف" : "ترفض"} ${m.email}؟`)) return;
+  try { await store.setMemberStatus(m.user_id, status); toast(status === "approved" ? "اتوافق عليه ✓" : "اتعمل ✓"); await loadMembers(); }
+  catch (ex) { toast("فشل: " + (ex.message || ex)); }
 }
 main();
 
