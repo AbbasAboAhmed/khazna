@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="styles.css?v=14">
 </head>
 <body>
   <!-- شاشة الدخول (Supabase mode) -->
@@ -50,6 +50,7 @@
             <input id="q" type="search" dir="auto" placeholder="دوّر بالكلمة أو بالمعنى" autocomplete="off">
             <span class="kbd" title="اضغط / للبحث">/</span>
           </div>
+          <div id="statusChips" class="chips status-chips" aria-label="الحالة"></div>
           <div class="sort-wrap">
             <button id="sortBtn" class="sort-btn" type="button" aria-haspopup="menu" aria-expanded="false" title="الترتيب"><span data-icon="sort"></span><span id="sortLabel"></span></button>
             <div id="sortMenu" class="sort-menu" role="menu" hidden></div>
@@ -57,8 +58,6 @@
         </div>
         <div class="filters">
           <div id="typeChips" class="chips" aria-label="النوع"></div>
-          <span class="sep"></span>
-          <div id="statusChips" class="chips" aria-label="الحالة"></div>
         </div>
         <div id="domChips" class="dom-row" aria-label="المجال"></div>
         <p id="note" class="note" hidden></p>
@@ -100,6 +99,14 @@
         </label>
         <label class="field" data-for="prompt snippet idea"><span><span id="contentLabel">المحتوى</span> <span class="req">*</span></span>
           <textarea name="content" rows="6" dir="auto"></textarea></label>
+        <div class="field" data-for="idea"><span>صورة <small class="soft">(اختياري: صفحة كتاب، سكرين، أي حاجة)</small></span>
+          <div class="img-row">
+            <label class="mini-btn"><span data-icon="camera"></span>صوّر أو اختار صورة<input id="imgInput" type="file" accept="image/*" hidden></label>
+            <button type="button" class="mini-btn" id="ocrBtn" hidden><span data-icon="scan"></span>اقرا الكلام من الصورة</button>
+          </div>
+          <div id="imgPrev" class="img-prev" hidden><img alt="الصورة المرفقة"><button type="button" id="imgDel" class="img-del" aria-label="شيل الصورة" title="شيل الصورة">✕</button></div>
+          <span id="ocrMsg" class="plat-hint" hidden></span>
+        </div>
         <label class="field"><span>العنوان <span class="req">*</span></span> <input name="title" dir="auto" placeholder="اسم يفكّرك بيه"></label>
         <label class="field">وصف بسيط <textarea name="description" rows="2" dir="auto" placeholder="بيتكلم عن إيه؟"></textarea></label>
         <div class="field"><span>المجال <small class="soft">(واحد أو أكتر)</small></span><div id="domPick" class="dom-pick"></div></div>
@@ -161,7 +168,10 @@
     </div>
   </dialog>
 
+  <!-- عرض الصورة كبيرة -->
+  <dialog id="imgDlg" class="img-dlg"><img alt=""><button class="icon-btn" type="button" id="closeImg" aria-label="قفل" data-icon="x"></button></dialog>
+
   <div id="toast" class="toast" hidden></div>
-  <script type="module" src="app.js?v=12"></script>
+  <script type="module" src="app.js?v=14"></script>
 </body>
 </html>

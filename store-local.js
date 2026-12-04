@@ -4,7 +4,7 @@ import { rank, cosine } from "./search-util.js";
 const now = (d = 0) => new Date(Date.now() - d * 864e5).toISOString();
 const uid = () => crypto.randomUUID();
 const blank = () => ({ description: "", category: "", domains: [], tags: [], status: "todo", learned: "", url: "", platform: "",
-  content: "", language: "", source: "", embedding: null });
+  content: "", language: "", source: "", image_path: "", embedding: null });
 
 function samples() {
   const mk = (d, o) => ({ ...blank(), id: uid(), created_at: now(d), updated_at: now(d), ...o });
@@ -58,6 +58,12 @@ export function createLocalStore({ demo = false } = {}) {
       arr[i] = { ...arr[i], ...patch, updated_at: now() }; write(arr); return arr[i];
     },
     async remove(id) { write(all().filter((x) => x.id !== id)); },
+    // الصور محليًا: الصورة نفسها (data URL) بتتحفظ مكان المسار
+    async uploadImage(blob) {
+      return new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = bad; r.readAsDataURL(blob); });
+    },
+    async imageUrls(paths) { return Object.fromEntries(paths.map((p) => [p, p])); },
+    async removeImage() {},
     async needsIndex() { return all().filter((x) => !x.embedding); },
     async search(q, queryEmbedding, filters) {
       const arr = all(); const sims = new Map();

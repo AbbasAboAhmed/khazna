@@ -2,7 +2,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { rank } from "./search-util.js";
 
-const COLS = "id,type,title,description,category,domains,tags,status,learned,url,platform,content,language,source,created_at,updated_at";
+const COLS = "id,type,title,description,category,domains,tags,status,learned,url,platform,content,language,source,image_path,created_at,updated_at";
 
 export function createSupabaseStore(url, key) {
   const sb = createClient(url, key);
@@ -23,6 +23,19 @@ export function createSupabaseStore(url, key) {
     async add(item) { return must(await sb.from("items").insert(clean(item)).select(COLS).single()); },
     async update(id, patch) { return must(await sb.from("items").update(clean(patch)).eq("id", id).select(COLS).single()); },
     async remove(id) { must(await sb.from("items").delete().eq("id", id)); },
+    // الصور: bucket خاص، كل يوزر في فولدر باسم الـ id بتاعه، والعرض بروابط مؤقتة (ساعة)
+    async uploadImage(blob) {
+      const u = (await sb.auth.getUser()).data.user;
+      const path = `${u.id}/${crypto.randomUUID()}.${blob.type.split("/")[1] || "jpg"}`;
+      must(await sb.storage.from("images").upload(path, blob, { contentType: blob.type }));
+      return path;
+    },
+    async imageUrls(paths) {
+      if (!paths.length) return {};
+      const rows = must(await sb.storage.from("images").createSignedUrls(paths, 3600));
+      return Object.fromEntries(rows.filter((r) => r.signedUrl).map((r) => [r.path, r.signedUrl]));
+    },
+    async removeImage(path) { if (path) await sb.storage.from("images").remove([path]); },
     async needsIndex() { return must(await sb.from("items").select(COLS).is("embedding", null)); },
     async search(q, queryEmbedding, filters) {
       const items = await this.list();

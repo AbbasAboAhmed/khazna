@@ -33,6 +33,8 @@ const ICONS = {
   zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
   sort: '<path d="M3 6h13M3 12h9M3 18h5M18 9V20M15 17l3 3 3-3"/>',
   check: '<path d="M20 6 9 17l-5-5"/>',
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
+  scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8h10M7 12h10M7 16h6"/>',
   library: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M9 7h7M9 11h5"/>',
 };
 function icon(name, cls = "") {
@@ -41,7 +43,7 @@ function icon(name, cls = "") {
   s.innerHTML = ICONS[name] || ""; return s;
 }
 
-const TYPES = { link: "لينك", prompt: "برومبت", snippet: "كود", tool: "أداة", idea: "فكرة" };
+const TYPES = { link: "لينك", idea: "فكرة", prompt: "برومبت", tool: "أداة", snippet: "كود" };
 const CONTENT_LABEL = { prompt: "نص البرومبت", snippet: "الكود", idea: "الفكرة أو الاقتباس" };
 const STATUS = { todo: "لسه", done: "خلصته", favorite: "مفضّل" };
 const NEXT = { todo: "done", done: "favorite", favorite: "todo" };
@@ -68,20 +70,30 @@ function addDomainPrompt(after) {
 let sortBy = localStorage.getItem("sort") || "new";
 const SORTS = { new: "الأحدث", old: "الأقدم", fav: "المفضّل", todo: "اللي لسه", az: "أبجدي" };
 // قايمة ترتيب صغيرة جنب البحث بدل الـ select (عشان تبقى عربي من اليمين على الموبايل)
+// القايمة فيها الترتيب، وعلى الموبايل كمان الحالة (على اللاب الحالة chips جنب البحث)
+function closeSort() { $("#sortMenu").hidden = true; $("#sortBtn").setAttribute("aria-expanded", "false"); }
+function drawSort() {
+  $("#sortLabel").textContent = SORTS[sortBy];
+  $("#sortBtn").classList.toggle("has-filter", filters.statuses.length > 0);
+  const opt = (role, on, label, click, style) => el("button", { type: "button", role, "aria-checked": String(on), class: "sort-opt", style, onclick: click },
+    el("span", {}, label), on ? icon("check") : null);
+  $("#sortMenu").replaceChildren(
+    el("div", { class: "menu-h" }, "الترتيب"),
+    ...Object.entries(SORTS).map(([k, t]) => opt("menuitemradio", k === sortBy, t,
+      () => { sortBy = k; localStorage.setItem("sort", k); closeSort(); refresh(); })),
+    el("div", { class: "menu-h st-sec" }, "الحالة"),
+    ...Object.entries(STATUS).map(([k, t]) => {
+      const b = opt("menuitemcheckbox", filters.statuses.includes(k), t, () => { toggle(filters.statuses, k); refresh(); });
+      b.classList.add("st-sec"); b.querySelector("span").prepend(el("i", { class: "dot", style: `--sc: var(--s-${k})` })); return b;
+    }));
+}
 function wireSort() {
   const btn = $("#sortBtn"), menu = $("#sortMenu");
-  const close = () => { menu.hidden = true; btn.setAttribute("aria-expanded", "false"); };
-  const draw = () => {
-    $("#sortLabel").textContent = SORTS[sortBy];
-    menu.replaceChildren(...Object.entries(SORTS).map(([k, t]) => el("button", {
-      type: "button", role: "menuitemradio", "aria-checked": String(k === sortBy), class: "sort-opt",
-      onclick: () => { sortBy = k; localStorage.setItem("sort", k); draw(); close(); refresh(); },
-    }, el("span", {}, t), k === sortBy ? icon("check") : null)));
-  };
+  menu.onclick = (e) => e.stopPropagation(); // القايمة بتترسم من جديد، فالضغطة جوّاها ماتقفلهاش
   btn.onclick = (e) => { e.stopPropagation(); const open = menu.hidden; menu.hidden = !open; btn.setAttribute("aria-expanded", String(open)); };
-  document.addEventListener("click", (e) => { if (!menu.hidden && !menu.contains(e.target)) close(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
-  draw();
+  document.addEventListener("click", () => { if (!menu.hidden) closeSort(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSort(); });
+  drawSort();
 }
 const STATUS_RANK = { fav: { favorite: 0, todo: 1, done: 2 }, todo: { todo: 0, favorite: 1, done: 2 } };
 function sortItems(list) {
@@ -173,6 +185,7 @@ function renderFilters() {
     chip([icon(k), lb], filters.types.includes(k), () => { toggle(filters.types, k); refresh(); }, `--tc: var(--c-${k})`)));
   $("#statusChips").replaceChildren(...Object.entries(STATUS).map(([k, lb]) =>
     chip([el("span", { class: "dot" }), lb], filters.statuses.includes(k), () => { toggle(filters.statuses, k); refresh(); }, `--sc: var(--s-${k})`)));
+  drawSort();
   const doms = allDomains();
   filters.domains = filters.domains.filter((d) => doms.includes(d));
   $("#domChips").replaceChildren(...doms.map((d) =>
@@ -195,6 +208,8 @@ function card(it, searching) {
     it.type === "snippet" && it.language ? el("span", { class: "badge", dir: "ltr" }, it.language) : null,
     el("button", { class: "status", type: "button", style: `--sc: var(--s-${it.status})`, title: "دوس لتغيير الحالة", onclick: () => cycleStatus(it) }, STATUS[it.status]));
   const body = [head, el("h3", { dir: "auto" }, it.title)];
+  const img = it.image_path && imgUrls[it.image_path];
+  if (img) body.push(el("button", { class: "thumb", type: "button", title: "دوس للتكبير", onclick: () => viewImage(img) }, el("img", { src: img, alt: "", loading: "lazy" })));
   if (it.description) body.push(el("p", { class: "desc", dir: "auto", title: "دوس للتوسيع", onclick: (e) => e.currentTarget.classList.toggle("open") }, it.description));
   if (it.content) {
     const mono = it.type === "snippet";
@@ -225,7 +240,7 @@ function render(list, searching) {
 }
 
 // ---------- data flow ----------
-async function reload() { items = await store.list(); renderFilters(); await refresh(); }
+async function reload() { items = await store.list(); await loadImgUrls(); renderFilters(); await refresh(); }
 
 async function refresh() {
   renderFilters();
@@ -248,7 +263,7 @@ async function cycleStatus(it) {
 }
 async function removeItem(it) {
   if (!confirm(`تحذف «${it.title}»؟`)) return;
-  await store.remove(it.id); toast("اتحذف"); await reload();
+  await store.remove(it.id); store.removeImage(it.image_path); toast("اتحذف"); await reload();
 }
 
 // ---------- form ----------
@@ -307,19 +322,21 @@ function focusFirst() {
 }
 function openForm(it = null, prefill = {}) {
   editingId = it?.id || null; titleTouched = false; metaSeq++;
-  const f = $("#itemForm"); f.reset(); $("#formErr").hidden = true;
+  const f = $("#itemForm"); f.reset(); $("#formErr").hidden = true; resetFormImg(it);
   $("#formTitle").textContent = it ? "تعديل" : "إضافة جديدة";
   const d = it || prefill;
+  // الإضافة الجديدة تاخد النوع المختار في الفلتر فوق (لو نوع واحد)
+  const type = d.type || (filters.types.length === 1 ? filters.types[0] : "link");
   for (const k of ["title", "url", "content", "language", "source", "description", "learned"]) if (d[k]) f.elements[k].value = d[k];
   f.elements.tags.value = (d.tags || []).join(", ");
   // آخر مجالات اتحفظت لنفس النوع بس (البرومبت ميورّثش مجال الاقتباس)
-  let last = []; try { const l = JSON.parse(localStorage.getItem("lastDomains")); if (l?.type === (d.type || "link")) last = l.domains || []; } catch { /* فاضي */ }
+  let last = []; try { const l = JSON.parse(localStorage.getItem("lastDomains")); if (l?.type === type) last = l.domains || []; } catch { /* فاضي */ }
   resetAuto();
   setFormDomains(it ? domainsOf(it) : d.domains || last);
   if (!it && !d.domains && last.length) markAutoDomains(true);
   $("#suggest").hidden = true; sugSeq++;
   $("#quickBtn").hidden = !!it;
-  setFormType(d.type || "link");
+  setFormType(type);
   setFormStatus(d.status || "todo");
   $("#moreBox").open = !!(it && ((it.tags || []).length || it.learned || it.status !== "todo"));
   if (!$("#formDlg").open) $("#formDlg").showModal();
@@ -337,6 +354,63 @@ async function pasteUrl() {
     f.title.focus(); fetchMeta();
   } catch { toast("المتصفح مارضيش يقرا الحافظة، الصق بـ Ctrl+V"); $("#itemForm").elements.url.focus(); }
 }
+// ---------- الصورة: تصغير قبل الرفع، معاينة، عرض كبير، OCR ----------
+const imgUrls = {}; // path -> رابط العرض
+let formImg = { blob: null, path: "", removed: false };
+async function shrinkImage(file, max = 1280) { // بتصغّر الصورة على الجهاز قبل الرفع
+  const bmp = await createImageBitmap(file);
+  const s = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = el("canvas", { width: Math.round(bmp.width * s), height: Math.round(bmp.height * s) });
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  const webp = await new Promise((ok) => c.toBlob(ok, "image/webp", 0.82));
+  return webp?.type === "image/webp" ? webp : new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.85));
+}
+function showImgPrev(url) {
+  $("#imgPrev").hidden = !url; if (url) $("#imgPrev img").src = url;
+  $("#ocrBtn").hidden = !url; $("#ocrMsg").hidden = true;
+}
+function resetFormImg(it) {
+  formImg = { blob: null, path: it?.image_path || "", removed: false };
+  $("#imgInput").value = ""; showImgPrev(formImg.path ? imgUrls[formImg.path] : "");
+}
+async function loadImgUrls() {
+  const need = [...new Set(items.map((i) => i.image_path).filter((p) => p && !imgUrls[p]))];
+  if (need.length) try { Object.assign(imgUrls, await store.imageUrls(need)); } catch { /* الصور بس مش هتظهر */ }
+}
+function viewImage(url) { $("#imgDlg img").src = url; $("#imgDlg").showModal(); }
+function wireImage() {
+  $("#imgInput").onchange = async (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    try { formImg.blob = await shrinkImage(file); formImg.removed = false; showImgPrev(URL.createObjectURL(formImg.blob)); }
+    catch { toast("مقدرتش أفتح الصورة دي"); }
+  };
+  $("#imgDel").onclick = () => { formImg.blob = null; formImg.removed = true; $("#imgInput").value = ""; showImgPrev(""); };
+  $("#ocrBtn").onclick = runOcr;
+  $("#closeImg").onclick = () => $("#imgDlg").close();
+  $("#imgDlg").onclick = (e) => { if (e.target.id === "imgDlg") $("#imgDlg").close(); };
+}
+// OCR جوّه المتصفح (tesseract.js): بيتحمّل أول ما تحتاجه بس، والصورة مش بتتبعت لأي حد
+let tessP = null;
+const loadTess = () => (tessP ||= new Promise((ok, bad) => {
+  const s = el("script", { src: "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" });
+  s.onload = () => ok(window.Tesseract); s.onerror = () => { tessP = null; bad(new Error("load")); };
+  document.head.append(s);
+}));
+async function runOcr() {
+  const msg = $("#ocrMsg"), btn = $("#ocrBtn"), src = formImg.blob || $("#imgPrev img").src;
+  msg.hidden = false; msg.textContent = "بقرا الكلام... أول مرة بتاخد وقت عشان بيحمّل ملفات اللغة"; btn.disabled = true;
+  try {
+    const { data } = await (await loadTess()).recognize(src, "ara+eng");
+    const text = data.text.replace(/\n{3,}/g, "\n\n").trim();
+    if (!text) { msg.textContent = "مالقيتش كلام واضح في الصورة"; return; }
+    const c = $("#itemForm").elements.content;
+    if (c.value.trim() && !confirm("خانة الاقتباس فيها كلام. أستبدله باللي اتقرا من الصورة؟")) { msg.textContent = "سبت الكلام زي ما هو"; return; }
+    c.value = text; c.dispatchEvent(new Event("input", { bubbles: true }));
+    msg.textContent = "اتقرا ✓ راجعه وصلّح أي غلطة";
+  } catch { msg.textContent = "القراءة فشلت. اتأكد من النت وجرّب تاني"; }
+  finally { btn.disabled = false; }
+}
+
 async function saveForm(e) {
   e.preventDefault();
   const f = $("#itemForm").elements, v = (k) => f[k].value.trim();
@@ -360,6 +434,8 @@ async function saveForm(e) {
   $("#saveBtn").disabled = true;
   try {
     let saved;
+    if (formImg.blob) { item.image_path = await store.uploadImage(formImg.blob); if (formImg.path) store.removeImage(formImg.path); }
+    else if (formImg.removed) { item.image_path = ""; if (formImg.path) store.removeImage(formImg.path); }
     if (editingId) { item.embedding = null; saved = await store.update(editingId, item); } else saved = await store.add(item);
     if (!editingId) localStorage.setItem("lastDomains", JSON.stringify({ type: item.type, domains: item.domains }));
     $("#formDlg").close(); toast("اتحفظ ✓"); await reload();
@@ -611,7 +687,7 @@ async function main() {
     $("#itemForm").elements[k].addEventListener("input", () => { clearTimeout(sugT); sugT = setTimeout(suggest, 700); });
   $("#quickBtn").onclick = () => { quick = true; $("#itemForm").requestSubmit(); };
   document.addEventListener("paste", onPagePaste);
-  wireSort();
+  wireSort(); wireImage();
   $("#itemForm").addEventListener("submit", saveForm);
   let timer; $("#q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(refresh, 300); });
   wireDomains();
